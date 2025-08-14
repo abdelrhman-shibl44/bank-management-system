@@ -5,7 +5,8 @@
 #include "headerFiles/myInput.h"
 using namespace std;
 
-enum eMenu  {SHOW = 1, ADD, DELETE, UPDATE, FIND, EXIST};
+enum eMenu  {SHOW = 1, ADD, DELETE, UPDATE, FIND, TRANS, EXIST};
+enum eTrans {DEPOSIT = 1, WITHDRAW, TOTALBALANCE, MAINMENU };
 const string fileName = "Client Data";
 
 struct stClientInfo {
@@ -18,6 +19,8 @@ struct stClientInfo {
 };
 
 void showMenuScreen();
+void showTransationsMenu();
+short readOperation(string msg, short minNum, short maxNum);
 
 string convertRecordToLine(stClientInfo clientData, string seperator = "#//#"){
     string lineData = "";
@@ -239,6 +242,128 @@ void goBackToMainMenu(){
     showMenuScreen();
 }
 
+void goBackToTransMenu(){
+    cout << "\n\nPress any key to go back to Main Menu...";
+    system("pause>0");
+    showTransationsMenu();
+}
+
+stClientInfo updateClientDeposit(stClientInfo client, double newDeposit, bool isWithdraw){
+    isWithdraw 
+        ? client.AccountBalance += newDeposit * -1
+        : client.AccountBalance += newDeposit;
+
+    return client;
+}
+
+void makeDeposit(bool isWithdraw = false){
+    string accountNumber =  myInput::readString("Enter the Account Number for the client? ");
+    char userAnswer = 'n';
+    double newDeposit = 0;
+    vector<stClientInfo> vClientsInfo = readDataFromFile();
+    bool clientFound = false;
+    for(stClientInfo &client: vClientsInfo){
+        if(findClientByAccountNumber(accountNumber, client)){
+                printClientData(client);
+                !isWithdraw  
+                    ? cout << "Please Enter Deposit Amount ? "
+                    : cout << "pleaes Enter Withdraw Amount? ";
+                cin >> newDeposit;
+
+                while(isWithdraw && (newDeposit > client.AccountBalance)){
+                    cout << "the amount of money exceed your balance! \n";
+                    cout << "Please Enter Deposit Amount ?";
+                    cin >> newDeposit;
+                }
+
+                cout << "Are you sure you want to update this client? y/n ?";
+                cin >> userAnswer;
+                if(userAnswer == 'Y' || userAnswer == 'y'){
+                    client = updateClientDeposit(client, newDeposit,isWithdraw);
+                    saveClientsFile(vClientsInfo);
+                    cout << "client updated successfully!";
+                }
+                clientFound = true;
+                break;
+            } 
+    }
+    if(!clientFound){
+        cout << "Client with [" << accountNumber << "] doesn't Exist.";
+    }
+}
+
+void showDepositScreen(){
+    cout << "========================================" << endl;
+    cout << "\t Deposit Screen\t" << endl;
+    cout << "========================================" << endl;
+    makeDeposit();
+}
+
+void showWithdrawScreen(){
+    cout << "========================================" << endl;
+    cout << "\t Withdraw Screen\t" << endl;
+    cout << "========================================" << endl;
+    makeDeposit(true);
+}
+
+void showBalances(){
+    vector<stClientInfo> vClients = readDataFromFile();
+    cout << "\n------------------------------------------------------\n";
+    cout << "| " << "Account Number  | CientName | Balance";
+    cout << "\n------------------------------------------------------\n";
+    double totalBalances = 0;
+    for(stClientInfo &client: vClients ){
+        cout << "| " << left << setw(12) <<  client.AccountNumber;
+        cout << "| " << left << setw(15) <<  client.ClientName;
+        cout << "| " << (client.AccountBalance) << endl;
+        totalBalances += client.AccountBalance;
+    }
+    cout << "\n------------------------------------------------------\n";
+    cout << "\t\tTotal Balances: " << totalBalances << "\t\t"; 
+}
+
+void showBalanceScreen(){
+    cout << "========================================" << endl;
+    cout << "\t Balance Screen\t" << endl;
+    cout << "========================================" << endl;
+    showBalances();
+}
+
+void getTransOperation(eTrans op){
+    switch(op){
+        case eTrans::DEPOSIT:
+            showDepositScreen();
+            goBackToTransMenu();
+            break;
+            case eTrans::WITHDRAW:
+            showWithdrawScreen();
+            goBackToTransMenu();
+            break;
+            case eTrans::TOTALBALANCE:
+            showBalanceScreen();
+            goBackToTransMenu();
+            break;
+        case eTrans::MAINMENU: 
+            system("cls");
+            showMenuScreen();
+            break;
+        default: 
+        cout << "Invalid selection\n";
+    }
+}
+
+void showTransationsMenu(){
+    system("cls");
+    cout << "========================================" << endl;
+    cout << "\t Transaction Menue Screen\t" << endl;
+    cout << "========================================" << endl;
+    cout << "[1] Deposit." << endl;
+    cout << "[2] Withdraw." << endl;
+    cout << "[3] Total Balances." << endl;
+    cout << "[4] Main Menue." << endl;
+    cout << "========================================" << endl;
+    getTransOperation((eTrans) readOperation("Choose what do you want to do? [1 to 4]? ", 1, 4));
+}
 void getOperation(eMenu userAnswer){
     switch(userAnswer){
         case eMenu::SHOW:
@@ -262,6 +387,10 @@ void getOperation(eMenu userAnswer){
             findClient();
             goBackToMainMenu();
             break;
+            case eMenu::TRANS :
+            showTransationsMenu();
+            goBackToMainMenu();
+            break;
         case eMenu::EXIST: 
             cout << "\nExisting program. GoodBye!\n";
             break;
@@ -270,10 +399,10 @@ void getOperation(eMenu userAnswer){
     }
 };
 
-short readOperation(){
+short readOperation(string msg,short minNum=1,short maxNum=100){
     short userNum = 0;
-    while(userNum <= 0 || userNum > 6){
-        cout << "Choose what do you want to do? [1 to 6]? ";
+    while(userNum < minNum || userNum > maxNum){
+        cout << msg;
         cin >> userNum;
     }
     return userNum;
@@ -289,9 +418,10 @@ void showMenuScreen(){
     cout << "[3] Delete New Client." << endl;
     cout << "[4] Update Client Info." << endl;
     cout << "[5] Find Client." << endl;
-    cout << "[6] Exist" << endl;
+    cout << "[6] Transactions." << endl;
+    cout << "[7] Exist" << endl;
     cout << "========================================" << endl;
-    getOperation((eMenu) readOperation());
+    getOperation((eMenu) readOperation("Choose what do you want to do? [1 to 6]? ",1 , 6));
 }
 
 
